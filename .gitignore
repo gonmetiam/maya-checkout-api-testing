@@ -1,0 +1,8 @@
+*.local.json
+*.private.json
+.env
+.env.*
+newman/
+private-evidence/
+raw-evidence/
+*populated*.postman_environment.json

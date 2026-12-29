@@ -1,0 +1,1182 @@
+{
+  "info": {
+    "name": "Maya Checkout | API QA v0.1",
+    "description": "Authorized sandbox only. Run individual requests. Do not run retrieval without own payment details. No live execution yet.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Checkout creation and validation",
+      "item": [
+        {
+          "name": "TC-01 | Create valid PHP checkout",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Checkout response contains ID and HTTPS redirect', () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.checkoutId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(r.redirectUrl).to.match(/^https:\\/\\//);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  " const r = pm.response.json();",
+                  " if (r.checkoutId && /^https:\\/\\//.test(r.redirectUrl || '')) {",
+                  "  pm.environment.set('own_rrn',pm.variables.get('qa_rrn'));",
+                  "  pm.environment.set('own_checkout_id',r.checkoutId);",
+                  "  pm.environment.set('own_redirect_url',r.redirectUrl);",
+                  "  pm.environment.unset('own_payment_id');",
+                  " }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "HTTP 200; checkoutId and HTTPS redirectUrl present. Basis: Documented",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-02 | Create decimal PHP checkout",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Checkout response contains ID and HTTPS redirect', () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.checkoutId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(r.redirectUrl).to.match(/^https:\\/\\//);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  " const r = pm.response.json();",
+                  " if (r.checkoutId && /^https:\\/\\//.test(r.redirectUrl || '')) {",
+                  "  pm.environment.set('own_rrn',pm.variables.get('qa_rrn'));",
+                  "  pm.environment.set('own_checkout_id',r.checkoutId);",
+                  "  pm.environment.set('own_redirect_url',r.redirectUrl);",
+                  "  pm.environment.unset('own_payment_id');",
+                  " }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "HTTP 200; checkoutId and HTTPS redirectUrl present. Basis: Hypothesis: decimal amount accepted",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100.25,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-03 | Missing totalAmount",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Required field",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-04 | Missing amount value",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Validation hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-05 | Missing amount currency",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Validation hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-06 | Non-numeric amount",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Validation hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": \"not-a-number\",\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-07 | Negative amount",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Validation hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": -1,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-08 | Zero amount",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; investigate if allowed. Basis: Exploratory",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 0,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-09 | Missing request reference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Required field",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100,\n    \"currency\": \"PHP\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-10 | Empty request reference",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Documented minimum length 1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-11 | Reference exceeds 36 characters",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Documented maximum length 36",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}-ABCD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-12 | Malformed JSON",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));",
+                  "if (!pm.environment.get('maya_public_key')) { console.warn('Set the official sandbox public key locally'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Request rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400,499));",
+                  "pm.test('No checkout success response', () => {",
+                  " try { pm.expect(pm.response.json().checkoutId).to.be.undefined; }",
+                  " catch(e) { if (e.name === 'AssertionError') throw e; }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "4xx rejection; no successful checkout. Basis: Validation hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"totalAmount\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-13 | No authentication",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authentication rejected', () => pm.expect([401,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "HTTP 401 or 403; no checkout. Basis: Auth rejection hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-14 | Invalid authentication",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qa_rrn', 'GM-' + pm.variables.replaceIn('{{$guid}}').replace(/-/g,'').slice(0,30));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authentication rejected', () => pm.expect([401,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/checkout/v1/checkouts",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "invalid-sandbox-key",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "HTTP 401 or 403; no checkout. Basis: Auth rejection hypothesis",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalAmount\": {\n    \"value\": 100,\n    \"currency\": \"PHP\"\n  },\n  \"requestReferenceNumber\": \"{{qa_rrn}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Retrieve own payment after hosted flow",
+      "item": [
+        {
+          "name": "TC-15 | Retrieve own payment by RRN",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('maya_secret_key') || !pm.environment.get('own_rrn')) { console.warn('Missing local key or own transaction reference. Follow execution guide.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contains own request reference', () => {",
+                  " const r=pm.response.json();",
+                  " pm.expect(r).to.be.an('array');",
+                  " pm.expect(r.some(x => x.requestReferenceNumber === pm.environment.get('own_rrn'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/payments/v1/payment-rrns/{{own_rrn}}",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_secret_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "HTTP 200; array contains matching own reference. Basis: Documented response shape"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-16 | Retrieve own payment by ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('maya_secret_key') || !pm.environment.get('own_payment_id') || !pm.environment.get('own_rrn')) { console.warn('Missing local key or own transaction reference. Follow execution guide.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response matches own transaction reference', () => {",
+                  " const r=pm.response.json();",
+                  " pm.expect(r.requestReferenceNumber).to.eql(pm.environment.get('own_rrn'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/payments/v1/payments/{{own_payment_id}}",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_secret_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "HTTP 200; payment record corresponds to own reference. Basis: Documented retrieval"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "TC-17 | Retrieve own payment status",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('maya_public_key') || !pm.environment.get('own_payment_id')) { console.warn('Missing local key or own transaction reference. Follow execution guide.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status response is a non-empty JSON object', () => {",
+                  " const r=pm.response.json(); pm.expect(r).to.be.an('object'); pm.expect(Object.keys(r).length).to.be.greaterThan(0);",
+                  "}); // Compare exact status manually against own payment details."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://pg-sandbox.paymaya.com/payments/v1/payments/{{own_payment_id}}/status",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{maya_public_key}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "HTTP 200; status agrees with own payment details. Basis: Documented retrieval; compare manually"
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
